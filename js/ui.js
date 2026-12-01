@@ -161,6 +161,18 @@ window.UI = (() => {
     return api;
   }
 
+  /* ---- lightbox: a photograph or infographic at full size ----------------------- */
+  function lightbox(src, caption) {
+    const box = U.el('div', { class: 'lightbox' });
+    const closeBtn = U.el('button', { class: 'ov__close', html: ICON_X, 'aria-label': 'Close', type: 'button' });
+    box.append(U.el('img', { src, alt: caption || '' }), closeBtn);
+    if (caption) box.append(U.el('p', { text: caption }));
+    const api = layer(box);
+    closeBtn.addEventListener('click', () => { SFX.play('click'); api.close(); });
+    SFX.play('pop');
+    return api;
+  }
+
   /* ---- expanded game: the real DOM node moves into an overlay and back ------ */
   function expand(gameEl) {
     const marker = document.createComment('expand-marker');
@@ -309,5 +321,5 @@ window.UI = (() => {
     });
   }
 
-  return { esc, toast, modal, howto, tooltip, hideTooltip, popcard, expand, leaderboard, gameResult, renderBadges, renderAllBadges, achievements, isOpen, closeTop };
+  return { esc, toast, modal, howto, tooltip, hideTooltip, popcard, expand, lightbox, layer, leaderboard, gameResult, renderBadges, renderAllBadges, achievements, isOpen, closeTop };
 })();

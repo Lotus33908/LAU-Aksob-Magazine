@@ -18,6 +18,7 @@ window.Store = (() => {
     queens: { label: 'Queens',      icon: 'crown', better: 'lower',  unit: 'time',  fmt: v => U.fmtTime(v) },
     pitch:  { label: 'Pitch Rush',  icon: 'rocket', better: 'higher', unit: 'score', fmt: v => U.fmtNum(v) + ' pitches' },
     quiz:   { label: 'Riddles',     icon: 'bulb', better: 'higher', unit: 'score', fmt: v => v + ' / 6' },
+    challenge: { label: 'AKSOB Challenge', icon: 'chest', better: 'higher', unit: 'score', fmt: v => v + ' / 50' },
   };
   const LB = {
     games: GAMES,
@@ -63,6 +64,8 @@ window.Store = (() => {
     { id: 'queens',   icon: 'crown', title: 'Crown holder',        text: 'Placed every queen.' },
     { id: 'pitch',    icon: 'rocket', title: 'Closer',              text: 'Scored 60+ in Pitch Rush.' },
     { id: 'quiz',     icon: 'bulb', title: 'Riddle master',       text: 'Solved every interview riddle in a round.' },
+    { id: 'symbols',  icon: 'chest', title: 'Symbol hunter',      text: 'Found all five hidden symbols.' },
+    { id: 'challenger', icon: 'trophy', title: 'Challenger',      text: 'Completed all five AKSOB Challenge activities.' },
   ];
   const ACH = {
     list: ACHIEVEMENTS,

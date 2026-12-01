@@ -17,6 +17,7 @@ window.Book = (() => {
     stage = U.$('#book-stage'); bookEl = U.$('#book');
     pages = U.$$('#book .page'); total = pages.length;
     pages.forEach((p, i) => { p.classList.add(i % 2 === 1 ? 'is-left' : 'is-right'); p.dataset.index = i; });
+    decorate();
     sizeStage();
 
     flip = new St.PageFlip(bookEl, {
@@ -36,7 +37,7 @@ window.Book = (() => {
     let tp = null;
     stage.addEventListener('pointerdown', e => {
       if (e.pointerType !== 'touch') return;
-      tp = { x: e.clientX, y: e.clientY, t: performance.now(), interactive: !!e.target.closest(".no-flip, .game, .compare, .scratch, .zip, input") };   // only widgets that drag horizontally keep the swipe
+      tp = { x: e.clientX, y: e.clientY, t: performance.now(), interactive: !!e.target.closest(".no-flip, .game, .compare, .scratch, .zip, input, textarea, .guess, .net") };   // only widgets that drag horizontally keep the swipe
     }, { passive: true });
     stage.addEventListener('pointerup', e => {
       if (e.pointerType !== 'touch' || !tp) return;
@@ -53,7 +54,7 @@ window.Book = (() => {
     stage.addEventListener('pointercancel', () => { tp = null; });
 
     // Interactive elements must never start a fold or a corner flip, even near page edges.
-    const INTERACTIVE = INTERACTIVE_SEL = 'button, a, input, [data-goto], [data-tip], .popcard, .flipcard, .tag, .toc li, .acc__head, .world__dot, .compare, .game, .hold, .holdbar, .poll__opt, .wyr, .popflap, .rsvp, .save, .drawer, .scratch, .lau-mark, .ring-stat';
+    const INTERACTIVE = INTERACTIVE_SEL = 'button, a, input, textarea, select, label, .pick, .guess, .chal, .net, .photo, .xscene, .gift, .form, .hsym, .trust__row, [data-goto], [data-tip], .popcard, .flipcard, .tag, .toc li, .acc__head, .world__dot, .compare, .game, .hold, .holdbar, .poll__opt, .wyr, .popflap, .rsvp, .save, .drawer, .scratch, .lau-mark, .ring-stat';
     pages.forEach(p => ['mousedown', 'touchstart'].forEach(t =>
       p.addEventListener(t, e => { if (e.target.closest(INTERACTIVE)) e.stopPropagation(); }, { passive: true })));
 
@@ -98,12 +99,38 @@ window.Book = (() => {
     U.$('#nav-prev').addEventListener('click', prev);
     U.$('#nav-next').addEventListener('click', next);
     document.addEventListener('keydown', e => {
-      if (e.target.matches('input, textarea') || UI.isOpen()) return;
+      if (e.target.matches('input, textarea, select') || UI.isOpen()) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') next();
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') prev();
       else if (e.key === 'Home') goTo(0);
       else if (e.key === 'End') goTo(total - 1);
     });
+  }
+
+  /* Page furniture is generated, so adding or moving a page never means renumbering by hand:
+       - every .sheet gets its folio (magazine name + page number) and a number in its kicker
+       - [data-pn-of="page-id"] is filled with that page's number (contents, games menu)
+       - [data-goto="page-id"] jumps to a page by id (see resolve) */
+  function decorate() {
+    const pad = n => String(n).padStart(2, '0'), M = CONFIG.magazine;
+    pages.forEach((p, i) => {
+      const sheet = p.querySelector('.sheet, .cs-open');
+      if (!sheet) return;
+      const k = sheet.querySelector('.kicker');
+      if (k && !k.querySelector('.num')) k.append(U.el('span', { class: 'num', text: pad(i) }));
+      if (!sheet.querySelector('.folio')) sheet.append(U.el('footer', { class: 'folio', html: `<span><b>${UI.esc(M.name)}</b> · ${UI.esc(M.season)}</span><span>${pad(i)}</span>` }));
+    });
+    U.$$('[data-pn-of]').forEach(n => {
+      const i = resolve(n.dataset.pnOf);
+      n.textContent = n.dataset.pnPrefix != null ? n.dataset.pnPrefix + i : pad(i);
+    });
+    U.$$('[data-total-pages]').forEach(n => n.textContent = total);
+  }
+  function resolve(v) {
+    if (v == null) return 0;
+    if (/^\d+$/.test(String(v))) return +v;
+    const i = pages.findIndex(p => p.id === v);
+    return i < 0 ? 0 : i;
   }
 
   function visible() {
@@ -160,5 +187,5 @@ window.Book = (() => {
     setTimeout(() => { try { flip.update(); } catch (e) {} settle(); }, 650);
   }
 
-  return { init, next, prev, goTo, reveal, settle, visible, get flip() { return flip; }, get total() { return total; }, current: () => flip.getCurrentPageIndex() };
+  return { init, next, prev, goTo, reveal, settle, visible, resolve, page: i => pages[i], get flip() { return flip; }, get total() { return total; }, current: () => flip.getCurrentPageIndex() };
 })();

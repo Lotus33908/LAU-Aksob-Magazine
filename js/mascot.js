@@ -32,25 +32,8 @@ window.Mascot = (() => {
   </g>
 </svg>`;
 
-  const TIPS = {
-    0: ['Drag the bottom-right corner to open the issue.', 'Tap the LAU mark five times. Trust me.'],
-    1: ['Every line in the contents is a shortcut. Tap one.', 'Your badges fill in as you explore.'],
-    2: ['Hold the applause button to clap for the Dean.', 'Tap the portrait to pop it out.'],
-    3: ['Stop the marker inside the green zone to balance the books.', 'The counters run every time you arrive here.'],
-    4: ['Hold the green circle until it pops.', 'Tap a #tag for a definition.', 'Pull the tab on the right edge.'],
-    5: ['Hold the bar to unlock the 2030 forecast.', 'Vote in the poll to see what readers think.'],
-    6: ['Tap a founder card to hear the pitch.', 'Slide out the tab for the incubator steps.'],
-    7: ['Pick a side first, then tap PITCH as fast as you can.', 'Space bar counts as a pitch too.'],
-    8: ['Expand a program and save the ones you like.'],
-    9: ['Filter by field, then tap a card to read the abstract.'],
-    10: ['Start on 1 and draw through every cell, in order.', 'Drag back over your line to erase.'],
-    11: ['Pencil mode lets you note candidates. Hints cost 30 seconds.'],
-    12: ['One crown per row, column and colour. Crowns never touch.'],
-    13: ['Riddles reward thinking, not speed. Read each one twice.', 'Scratch the gold card for the term of the issue.'],
-    14: ['Drag the handle to compare the campuses.', 'Tap a gold dot on the map.'],
-    15: ['Scratch the silver card for your fortune.', 'Hold to subscribe. It is only a demo.'],
-  };
-  const GENERAL = ['Red pulses show what you can touch.', 'Every game has a “Play large” button.', 'The trophy in the toolbar lists every leaderboard.', 'Arrow keys turn pages too.', 'Use “Games” in the toolbar to jump straight to a puzzle.'];
+  /* page hints are written on each page: <div class="page" data-hints="first hint|second hint"> */
+  const GENERAL = ['Red pulses show what you can touch.', 'Every game has a “Play large” button.', 'The trophy in the toolbar lists every leaderboard.', 'Arrow keys turn pages too.', 'Five symbols are hidden in this issue. They look like small gold seals.', 'Photographs open full size when you tap them.', 'Use “Games” in the toolbar to jump straight to a puzzle.'];
   const WIN = ['Well played!', 'Hoo-ray! Nice one.', 'That was quick.', 'Leaderboard material.', 'The Dean would be proud.'];
 
   let root, owl, bubble, mode = 'none', state = 'hidden', busy = false, bubbleTimer = null, idleTimer = null, gazeRaf = null, introduced = false;
@@ -143,7 +126,7 @@ window.Mascot = (() => {
   function nextTip() {
     const vis = window.Book && Book.visible ? Book.visible() : [];
     const pool = [];
-    vis.forEach(i => (TIPS[i] || []).forEach(t => pool.push(t)));
+    vis.forEach(i => { const p = Book.page(i); ((p && p.dataset.hints) || '').split('|').map(t => t.trim()).filter(Boolean).forEach(t => pool.push(t)); });
     const fresh = pool.filter(t => !tipsSeen.has(t));
     const pick = fresh.length ? fresh[0] : U.pick(pool.length && Math.random() < .5 ? pool : GENERAL);
     tipsSeen.add(pick);

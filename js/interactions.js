@@ -59,9 +59,10 @@ window.Interactions = (() => {
         Confetti.fromEl(btn, { count: 70, spread: 80, power: 11 });
         const n = Store.counters.inc('applause');
         const target = U.$('#applause-count');
-        if (target) U.countTo(target, CONFIG.seeds.applause + n, { duration: 900, from: CONFIG.seeds.applause + n - 1 });
+        if (target) U.countTo(target, (CONFIG.seeds.applause || 0) + n, { duration: 900, from: (CONFIG.seeds.applause || 0) + n - 1 });
         const lbl = btn.querySelector('.hold__label');
         if (lbl) lbl.innerHTML = 'Applauded!<small>Hold again to clap more</small>';
+        U.$$('[data-claps-word]').forEach(w => w.textContent = n === 1 ? 'clap from you' : 'claps from you');
         Store.ACH.unlock('applause');
         break;
       }
@@ -70,14 +71,14 @@ window.Interactions = (() => {
         const t = btn.dataset.target && U.$(btn.dataset.target);
         if (t) t.classList.add('is-open');
         const txt = btn.querySelector('.holdbar__text > span');
-        if (txt) txt.textContent = 'Forecast unlocked';
+        if (txt) txt.textContent = btn.dataset.doneText || 'Unlocked';
         break;
       }
       case 'subscribe': {
         SFX.play('win'); Confetti.fromEl(btn, { count: 90, spread: 90, power: 13 });
         const lbl = btn.querySelector('.hold__label');
-        if (lbl) lbl.innerHTML = 'Subscribed ✓<small>Demo — nothing was sent</small>';
-        UI.toast({ kick: 'Subscribed', title: 'You are on the list', text: 'The next issue will find you. (Demo only.)', icon: 'mail', type: 'info' });
+        if (lbl) lbl.innerHTML = 'Noted ✓<small>Preview: nothing was sent</small>';
+        UI.toast({ kick: 'Preview edition', title: 'Subscriptions open at launch', text: 'Nothing was sent or stored. The sign-up connects once the magazine has an approved mailing list.', icon: 'mail', type: 'info', ms: 5200 });
         break;
       }
       case 'confetti':
@@ -135,21 +136,13 @@ window.Interactions = (() => {
     });
   }
 
-  /* ---- reader poll ------------------------------------------------------------- */
+  /* ---- reader poll: records the reader's own choice; shows no invented percentages ---- */
   function initPoll(poll) {
     const opts = U.$$('.poll__opt', poll);
     const key = 'poll.' + (poll.dataset.poll || 'default');
-    const base = CONFIG.seeds.poll || [];
     function show(mine) {
       poll.classList.add('is-voted');
-      const counts = opts.map((o, i) => (base[i] || 10) + (i === mine ? 1 : 0));
-      const total = counts.reduce((a, b) => a + b, 0);
-      opts.forEach((o, i) => {
-        const pct = Math.round(counts[i] / total * 100);
-        o.querySelector('.poll__bar').style.width = pct + '%';
-        o.querySelector('.poll__pct').textContent = pct + '%';
-        o.classList.toggle('is-mine', i === mine);
-      });
+      opts.forEach((o, i) => { o.classList.toggle('is-mine', i === mine); const p = o.querySelector('.poll__pct'); if (p) p.textContent = i === mine ? 'Your pick' : ''; });
     }
     const prev = Store.get(key, null);
     if (prev != null) show(prev);
@@ -205,31 +198,23 @@ window.Interactions = (() => {
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => btn.addEventListener(t, stop));
   }
 
-  /* ---- "would you rather" two-sided poll ---------------------------------------- */
+  /* ---- "would you rather": pick a side, get a reply. No tallies are shown, because
+          there is no real count behind the magazine yet (CONFIG.voting.live). ------------ */
   function initWyr(box) {
     const opts = U.$$('.wyr__opt', box);
     const key = 'wyr.' + (box.dataset.wyr || 'default');
-    const seed = (CONFIG.seeds.wyr || {})[box.dataset.wyr] || [50, 50];
-    const foot = box.querySelector('.wyr__foot');
-    const barA = box.querySelector('.wyr__bar .a'), barB = box.querySelector('.wyr__bar .b');
-    function show(mine, animate) {
+    const foot = box.querySelector('.wyr__foot'), reply = box.querySelector('.wyr__reply');
+    function show(mine) {
       box.classList.add('is-voted');
-      const counts = seed.map((c, i) => c + (i === mine ? 1 : 0));
-      const total = counts[0] + counts[1];
-      const pA = Math.round(counts[0] / total * 100), pcts = [pA, 100 - pA];
-      opts.forEach((o, i) => {
-        o.classList.toggle('is-mine', i === mine);
-        const el = o.querySelector('.wyr__pct');
-        if (animate) U.countTo(el, pcts[i], { suffix: '%', duration: 1100 }); else el.textContent = pcts[i] + '%';
-      });
-      requestAnimationFrame(() => { barA.style.width = pA + '%'; barB.style.width = (100 - pA) + '%'; });
-      if (foot) foot.textContent = `${U.fmtNum(total)} readers answered · you are with the ${pcts[mine] >= 50 ? 'majority' : 'minority'}`;
+      opts.forEach((o, i) => o.classList.toggle('is-mine', i === mine));
+      if (reply) reply.textContent = opts[mine].dataset.reply || '';
+      if (foot) foot.textContent = 'Saved on this device. Reader results appear once live voting is connected.';
     }
     const prev = Store.get(key, null);
-    if (prev != null) show(prev, false);
+    if (prev != null && opts[prev]) show(prev);
     opts.forEach((o, i) => o.addEventListener('click', () => {
       if (box.classList.contains('is-voted')) return;
-      Store.set(key, i); show(i, true);
+      Store.set(key, i); show(i);
       SFX.play('coin');
       Confetti.fromEl(o, { count: 34, power: 8, spread: 75 });
       Store.ACH.unlock('voter');
@@ -253,6 +238,7 @@ window.Interactions = (() => {
   function onPageVisible(page) {
     if (page.dataset.animated) return;
     page.dataset.animated = '1';
+    page.classList.add('is-seen');
     U.$$('.counter[data-to]', page).forEach((n, i) =>
       setTimeout(() => U.countTo(n, +n.dataset.to, { suffix: n.dataset.suffix || '', prefix: n.dataset.prefix || '' }), 200 + i * 140));
     U.$$('.meter__fill[data-v]', page).forEach((n, i) =>
@@ -263,7 +249,7 @@ window.Interactions = (() => {
   function init() {
     // navigation hooks inside pages
     U.$$('[data-goto]').forEach(n => n.addEventListener('click', e => {
-      e.stopPropagation(); SFX.play('click'); Book.goTo(+n.dataset.goto);
+      e.stopPropagation(); SFX.play('click'); Book.goTo(Book.resolve(n.dataset.goto));
     }));
 
     U.$$('.hold, .holdbar').forEach(initHold);
@@ -364,7 +350,7 @@ window.Interactions = (() => {
       ring.style.setProperty('--p', visited / total);
       ring.querySelector('b').textContent = visited;
       ring.querySelector('.tot').textContent = total;
-      U.$$('.toc li[data-goto]').forEach(li => li.classList.toggle('is-visited', Store.progress.visited().includes(+li.dataset.goto)));
+      U.$$('.toc li[data-goto]').forEach(li => li.classList.toggle('is-visited', Store.progress.visited().includes(Book.resolve(li.dataset.goto))));
     };
     U.on('book:pages', () => U.renderRing());
     UI.renderAllBadges();
@@ -372,7 +358,7 @@ window.Interactions = (() => {
 
     // live applause count
     const ac = U.$('#applause-count');
-    if (ac) ac.textContent = U.fmtNum(CONFIG.seeds.applause + Store.counters.get('applause'));
+    if (ac) ac.textContent = U.fmtNum((CONFIG.seeds.applause || 0) + Store.counters.get('applause'));
 
     U.on('progress:reset', () => {
       UI.renderAllBadges();

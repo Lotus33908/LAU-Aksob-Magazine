@@ -1,8 +1,19 @@
 /* main.js — boot sequence and the bottom navigation bar */
 document.addEventListener('DOMContentLoaded', () => {
+  // the shrink-wrapped copy in the intro shows the same cover as the book
+  const coverSrc = U.$('#book .page .cover'), packMag = U.$('.pack__mag');
+  if (coverSrc && packMag && !packMag.firstElementChild) {
+    const c = coverSrc.cloneNode(true);
+    c.querySelectorAll('[data-hot]').forEach(n => n.removeAttribute('data-hot'));
+    c.querySelectorAll('.cover__corner, .cover__hint, .hsym').forEach(n => n.remove());
+    packMag.append(c);
+  }
+  Art.hydrate();
   Icons.hydrate();
   Confetti.init();
   Interactions.init();
+  Features.init();
+  Challenge.init();
   Scratch.init();
 
   Games.zip.mount(U.$('#game-zip'));
